@@ -46,6 +46,7 @@ jobs:
         with:
           toolchain: ${{ steps.toolchain.outputs.rust }}
           target: wasm32-unknown-unknown
+          rustflags: ""
 
       - name: Install dependencies
         shell: bash
