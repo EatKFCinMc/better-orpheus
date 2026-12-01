@@ -47,7 +47,7 @@ function setupMainWindow(mainWindow: BrowserWindow) {
   });
 
   const isLinux = os.platform() === "linux";
-  
+
   const sendSizeStatus = () => {
     sendIfAlive(
       mainWindow,
