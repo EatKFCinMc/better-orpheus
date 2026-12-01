@@ -6,7 +6,7 @@ import { packagedProfileLocation } from "./profile-location";
 export const tempDir =
   "OPEN_ORPHEUS_CUSTOM_TEMP_DIR" in process.env
     ? resolve(process.env.OPEN_ORPHEUS_CUSTOM_TEMP_DIR!)
-    : resolve(app.getPath("temp"), "open-orpheus-temp");
+    : resolve(app.getPath("temp"), "better-orpheus-temp");
 
 export const downloadTemp = resolve(tempDir, "download");
 export const streamerTemp = resolve(tempDir, "streamer");

@@ -26,7 +26,7 @@ import { BasicManagedWindow, ManagedWindow } from "../window";
 let manageWndInstance: ManageWindow | null = null;
 
 const manageWindowOptions = {
-  title: "管理 Open Orpheus",
+  title: "管理 Better Orpheus",
   width: 1000,
   height: 600,
   show: true,

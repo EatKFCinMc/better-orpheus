@@ -347,7 +347,7 @@ describe("exit path (win32)", () => {
     await finalizer().run();
 
     expect(hoisted.win32Calls).toEqual(["canShutdown", "shutdownNow"]);
-    expect(hoisted.shutdownNowArgs).toEqual(["Open Orpheus 定时关机", true]);
+    expect(hoisted.shutdownNowArgs).toEqual(["Better Orpheus 定时关机", true]);
     expect(refused).not.toHaveBeenCalled();
   });
 

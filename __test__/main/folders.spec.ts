@@ -45,7 +45,7 @@ import {
 
 describe("folders", () => {
   it("derives the temp directories from the OS temp path", () => {
-    const tempDir = join(temp, "open-orpheus-temp");
+    const tempDir = join(temp, "better-orpheus-temp");
     expect(downloadTemp).toBe(join(tempDir, "download"));
     expect(streamerTemp).toBe(join(tempDir, "streamer"));
   });

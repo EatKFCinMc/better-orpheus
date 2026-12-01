@@ -53,13 +53,13 @@ export default class MprisAdapter
   constructor() {
     super();
 
-    let mprisName = "open-orpheus";
-    let desktopEntry = "open-orpheus";
+    let mprisName = "better-orpheus";
+    let desktopEntry = "better-orpheus";
     if (process.env.FLATPAK_ID) {
       mprisName = desktopEntry = process.env.FLATPAK_ID;
     }
 
-    this.mediaSession = new MediaSession(mprisName, "Open Orpheus", desktopEntry);
+    this.mediaSession = new MediaSession(mprisName, "Better Orpheus", desktopEntry);
 
     this.mediaSession.setEventHandler(async (err, event) => {
       switch (event.type) {

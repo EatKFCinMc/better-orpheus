@@ -97,7 +97,7 @@ registerCallHandler<[string, string, string], [string, string]>(
       downloadDir = getDefaultDownloadDir();
       if (!(await isWritableDir(downloadDir, true))) {
         new Notification({
-          title: "Open Orpheus",
+          title: "Better Orpheus",
           body: "默认下载目录不可写，下载功能可能无法正常使用",
         }).show();
       }
@@ -105,7 +105,7 @@ registerCallHandler<[string, string, string], [string, string]>(
     if (!cacheDir || !(await isWritableDir(cacheDir, true))) {
       cacheDir = defaultCache;
       if (!(await isWritableDir(cacheDir, true))) {
-        dialog.showErrorBox("Open Orpheus", "缓存目录不可写，Open Orpheus 将退出。");
+        dialog.showErrorBox("Better Orpheus", "缓存目录不可写，Better Orpheus 将退出。");
         app.quit();
         return [downloadDir, cacheDir];
       }

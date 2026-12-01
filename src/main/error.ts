@@ -8,7 +8,7 @@ process.on("uncaughtException", (error) => {
   if (uncaughtExceptionCount === 0)
     dialog.showErrorBox(
       "Oops! An error occurred!",
-      "Open Orpheus will now exit.\n\nDetails:\n" + (error.stack || error.message || error)
+      "Better Orpheus will now exit.\n\nDetails:\n" + (error.stack || error.message || error)
     );
   uncaughtExceptionCount++;
   app.exit(1);

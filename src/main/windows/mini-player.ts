@@ -427,7 +427,7 @@ const miniPlayerWindowOptions = {
   resizable: false,
   show: false,
   roundedCorners: false,
-  title: "Open Orpheus Mini Player",
+  title: "Better Orpheus Mini Player",
   webPreferences: {
     partition: "open-orpheus",
     preload: join(import.meta.dirname, "mini-player.cjs"),

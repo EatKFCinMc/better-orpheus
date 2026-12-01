@@ -13,7 +13,7 @@ export default class DesktopPetWindow extends ManagedWindow {
     super();
     const wnd = this.createBrowserWindow({
       ...size,
-      title: "Open Orpheus Desktop Pet",
+      title: "Better Orpheus Desktop Pet",
       frame: false,
       hasShadow: false,
       skipTaskbar: true,

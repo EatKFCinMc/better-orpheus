@@ -376,7 +376,7 @@ registerCallHandler<MenuRequest, void>("winhelper.popupMenu", async (event, data
         children: null,
         image_color: "#00000000",
         menu_id: "openOrpheus.manage",
-        text: "管理 Open Orpheus",
+        text: "管理 Better Orpheus",
       });
       i++; // Skip the injected menu item
     }

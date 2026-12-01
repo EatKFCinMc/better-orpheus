@@ -14,7 +14,7 @@ export function unregisterAsProtocolClient() {
 export default function registerAsProtocolClient(force = false) {
   if (isProtocolClient()) return false; // Already is
 
-  if (!force && getProtocolClientName()) return false; // Some app is, and is not Open Orpheus & no force, skipping
+  if (!force && getProtocolClientName()) return false; // Some app is, and is not Better Orpheus & no force, skipping
 
   const registered = app.setAsDefaultProtocolClient("orpheus");
   if (registered) {

@@ -31,8 +31,8 @@ registerCallHandler<
       throw new Error("Main window's dead?");
     }
     new Notification({
-      title: "Open Orpheus",
-      body: "由于更新包和 Open Orpheus 的特殊性，Open Orpheus 无法支持在网易云内更新，十分抱歉。",
+      title: "Better Orpheus",
+      body: "由于更新包和 Better Orpheus 的特殊性，Better Orpheus 无法支持在网易云内更新，十分抱歉。",
     }).show();
     sendIfAlive(
       event.sender,

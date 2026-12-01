@@ -111,7 +111,7 @@ export function installPlaybackModeBridge(api: PlaybackModeBridgeApi): void {
       previous = mode;
     } catch (err) {
       // Subscribers run inside the page's dispatch; keep its actions running.
-      console.warn("Open Orpheus: failed to report the playback mode", err);
+      console.warn("Better Orpheus: failed to report the playback mode", err);
     }
   };
 
@@ -125,7 +125,7 @@ export function installPlaybackModeBridge(api: PlaybackModeBridgeApi): void {
         });
       });
     } catch (err) {
-      console.warn("Open Orpheus: failed to connect to the playing store", err);
+      console.warn("Better Orpheus: failed to connect to the playing store", err);
       return;
     }
     store = candidate;
@@ -147,7 +147,7 @@ export function installPlaybackModeBridge(api: PlaybackModeBridgeApi): void {
     if (Date.now() < deadline) {
       setTimeout(discover, DISCOVERY_INTERVAL_MS);
     } else {
-      console.warn("Open Orpheus: renderer playback-mode integration is unavailable");
+      console.warn("Better Orpheus: renderer playback-mode integration is unavailable");
     }
   };
 

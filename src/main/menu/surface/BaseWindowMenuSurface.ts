@@ -19,7 +19,7 @@ import type {
 } from "@shared/types/menu-surface";
 import type { MenuSurface } from "./MenuSurface";
 
-const MENU_TITLE = "Open Orpheus Menu";
+const MENU_TITLE = "Better Orpheus Menu";
 
 export interface WindowSurfaceOptions {
   route?: string;
