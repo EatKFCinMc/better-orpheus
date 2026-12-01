@@ -87,7 +87,7 @@ const desktopLyricsWindowOptions = {
   frame: false,
   resizable: true,
   show: false,
-  title: "Open Orpheus Lyrics",
+  title: "Better Orpheus Lyrics",
   webPreferences: {
     partition: "open-orpheus",
     preload: join(import.meta.dirname, "desktop-lyrics.cjs"),

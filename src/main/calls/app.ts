@@ -175,8 +175,8 @@ registerCallHandler<[FeaturesSwitch], void>("app.featuresSwitch", async (event, 
         const wnd = BrowserWindow.fromWebContents(event.sender);
         if (!wnd) return;
         void dialog.showMessageBox(wnd, {
-          title: "Open Orpheus",
-          message: "十分抱歉，但 Open Orpheus 不支持禁用高分辨率支持。",
+          title: "Better Orpheus",
+          message: "十分抱歉，但 Better Orpheus 不支持禁用高分辨率支持。",
         });
       }
     }
@@ -616,7 +616,7 @@ registerCallHandler<[string, "autorun"], [boolean]>("app.setAutoRun", (event, ap
             message:
               "暂不支持在 Linux 上设置自动启动。\n\n如有需要可根据系统自行设置并附加参数：" +
               AUTORUN_ARGS.join(" "),
-            title: "Open Orpheus",
+            title: "Better Orpheus",
             type: "warning",
           });
         return [false];

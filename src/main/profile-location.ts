@@ -1,7 +1,7 @@
 import { existsSync, renameSync } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 
-const legacyNames = ["open-orpheus", "open-orphesu"];
+const legacyNames = ["better-orpheus"];
 
 /** Migrate before opening databases or logs; never merge or overwrite profiles. */
 export function packagedProfileLocation(appData: string): string {

@@ -63,7 +63,7 @@ export const metadata: Metadata = {
   },
   squirrel: {
     // Keep the installer identity aligned with the Windows AppUserModelID in src/main.ts.
-    name: "OpenOrpheus",
+    name: "BetterOrpheus",
     title: "Better Orpheus",
     setupIcon: "assets/icon_256.ico",
   },
@@ -78,7 +78,7 @@ export const metadata: Metadata = {
       "--socket=pulseaudio",
       "--share=network",
       "--talk-name=org.kde.StatusNotifierWatcher",
-      "--own-name=io.github.yucling.OpenOrpheus",
+      "--own-name=io.github.EatKFCinMc.BetterOrpheus",
     ],
   },
 };

@@ -7,11 +7,11 @@ import { playbackController } from "../mediaSession";
 import DbusLyricsService from "./DbusLyricsService";
 
 /** The well-known name that owns the app's custom D-Bus services. */
-export const DBUS_LYRICS_BUS_NAME = "io.github.yucling.OpenOrpheus";
+export const DBUS_LYRICS_BUS_NAME = "io.github.EatKFCinMc.BetterOrpheus";
 /** The object path of the lyrics service. */
-export const DBUS_LYRICS_OBJECT_PATH = "/io/github/yucling/OpenOrpheus/Lyrics";
+export const DBUS_LYRICS_OBJECT_PATH = "/io/github/EatKFCinMc/BetterOrpheus/Lyrics";
 /** The lyrics D-Bus interface. */
-export const DBUS_LYRICS_INTERFACE = "io.github.yucling.OpenOrpheus.Lyrics";
+export const DBUS_LYRICS_INTERFACE = "io.github.EatKFCinMc.BetterOrpheus.Lyrics";
 
 let instance: DbusLyricsService | null = null;
 let creating: Promise<DbusLyricsService | null> | null = null;

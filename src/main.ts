@@ -100,7 +100,7 @@ protocol.registerSchemesAsPrivileged([
   },
 ]);
 
-app.setAppUserModelId("com.squirrel.OpenOrpheus.OpenOrpheus");
+app.setAppUserModelId("com.squirrel.BetterOrpheus.BetterOrpheus");
 
 // Allow NCM to hack on `window.channel`
 // see https://github.com/electron/electron/blob/c2a0ec9931096ec83441521c8a75449cae96cd85/shell/renderer/api/electron_api_context_bridge.cc#L37
@@ -251,10 +251,10 @@ app.on("ready", async () => {
           downloadReason === PackageDownloadReason.LoadFailed;
         if (failed) {
           dialog.showErrorBox(
-            "Open Orpheus",
+            "Better Orpheus",
             noUsablePack
               ? "资源包导入失败"
-              : "资源包导入失败\n可通过 Open Orpheus 管理界面重新选择安装包导入"
+              : "资源包导入失败\n可通过 Better Orpheus 管理界面重新选择安装包导入"
           );
         }
         if (noUsablePack) {
@@ -472,7 +472,7 @@ app.on("ready", async () => {
     if (error) {
       dialog.showErrorBox(
         "Initialization Failed",
-        "An error occurred during application initialization. Open Orpheus will now exit.\n\nDetails:\n" +
+        "An error occurred during application initialization. Better Orpheus will now exit.\n\nDetails:\n" +
           (toError(error).stack ?? toError(error).message)
       );
     }

@@ -144,7 +144,7 @@ const linuxBackend: ShutdownBackend = {
 
 // #region Windows: the countdown is the schedule, this process powers off
 /** Text Windows shows while it shuts down; the countdown itself is ours. */
-const WINDOWS_SHUTDOWN_MESSAGE = "Open Orpheus 定时关机";
+const WINDOWS_SHUTDOWN_MESSAGE = "Better Orpheus 定时关机";
 
 /**
  * Whether Windows closes applications with unsaved changes instead of letting

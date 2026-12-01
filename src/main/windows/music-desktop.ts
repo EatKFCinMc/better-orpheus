@@ -14,7 +14,7 @@ import { isAppUrl } from "../util/url";
 
 export default class MusicDesktopWindow extends ManagedWindow {
   private layerShellOptions: LayerShellOptions = {
-    namespace: "Open Orpheus Music Desktop",
+    namespace: "Better Orpheus Music Desktop",
     layer: LayerShellLayer.Background,
     anchorBottom: true,
     anchorLeft: true,
@@ -34,7 +34,7 @@ export default class MusicDesktopWindow extends ManagedWindow {
     // to be registered before the window exists.
     this.setLayerShell(this.layerShellOptions);
     const wnd = this.createBrowserWindow({
-      title: "Open Orpheus Music Desktop",
+      title: "Better Orpheus Music Desktop",
       frame: false,
       resizable: false,
       roundedCorners: false,

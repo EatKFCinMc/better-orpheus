@@ -171,7 +171,7 @@ registerCallHandler<
 // words; the request itself is made while the app is already quitting.
 setPowerOffFailureHandler(() => {
   new Notification({
-    title: "Open Orpheus",
+    title: "Better Orpheus",
     body: "定时关机失败，电脑将不会自动关机，请手动关机",
   }).show();
 });
@@ -192,7 +192,7 @@ async function disableScheduledShutdown() {
         break;
     }
     new Notification({
-      title: "Open Orpheus",
+      title: "Better Orpheus",
       body,
     }).show();
   }
@@ -229,14 +229,14 @@ async function applyExitWindowSystem(seconds: number, shouldShutdown: boolean) {
       let body: string;
       switch (result) {
         case ScheduleShutdownStatus.ManagedExternally:
-          body = "定时关机已被其他应用设置，Open Orpheus 将不会修改定时关机设置";
+          body = "定时关机已被其他应用设置，Better Orpheus 将不会修改定时关机设置";
           break;
         default:
           body = "无法设置计划关机，定时关机将不会生效";
           break;
       }
       new Notification({
-        title: "Open Orpheus",
+        title: "Better Orpheus",
         body,
       }).show();
     }

@@ -147,7 +147,7 @@ export function install() {
 }
 
 export function uninstall() {
-  trayIcon.setToolTip("Open Orpheus");
+  trayIcon.setToolTip("Better Orpheus");
   trayIcon.setImage(defaultIcon);
   trayIcon.setContextMenu(Menu.buildFromTemplate(defaultMenuItems));
   trayInstalled = false;
