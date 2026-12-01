@@ -7,7 +7,9 @@ import { legacyPluginPath } from "./files";
 
 export const root = resolve(data, "betterncm");
 export const assets = () =>
-  app.isPackaged ? join(process.resourcesPath, "betterncm") : resolve("assets/betterncm");
+  app.isPackaged && !process.defaultApp
+    ? join(process.resourcesPath, "betterncm")
+    : resolve("assets/betterncm");
 export const grantedReads = new Set<string>();
 export const hostErrors: Record<string, string> = {};
 export const token = randomBytes(32).toString("hex");

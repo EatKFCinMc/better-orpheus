@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { app, Menu, MenuItemConstructorOptions, nativeImage, NativeImage, Tray } from "electron";
 
 import { mainWindow } from "./window";
+import { sendIfAlive } from "./util/send";
 import { registerShutdownTask } from "./lifecycle";
 import { kv as settings } from "./settings";
 import showManageWindow from "./windows/manage";
@@ -111,8 +112,7 @@ async function clickHandler() {
 
 function rightClickHandler() {
   if (os.platform() === "linux" || !trayInstalled) trayIcon.popUpContextMenu();
-  else if (mainWindow && !mainWindow.isDestroyed())
-    mainWindow.webContents.send("channel.call", "trayicon.onrightclick");
+  else sendIfAlive(mainWindow, "channel.call", "trayicon.onrightclick");
 }
 
 export function install() {
@@ -131,8 +131,7 @@ export function install() {
           label: "显示网易云音乐菜单",
           click: () => {
             // Although it can't be non-existing...
-            if (!mainWindow || mainWindow.isDestroyed()) return;
-            mainWindow.webContents.send("channel.call", "trayicon.onrightclick");
+            sendIfAlive(mainWindow, "channel.call", "trayicon.onrightclick");
           },
         },
         {

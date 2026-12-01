@@ -5,6 +5,7 @@ import { dialog, type BrowserWindowConstructorOptions } from "electron";
 import packManager from "../pack";
 import { PackageDownloadReason } from "@shared/types/package-download";
 import { ManagedWindow } from "../window";
+import { sendIfAlive } from "../util/send";
 import { toError } from "@shared/util";
 
 const packageDownloadWindowOptions = {
@@ -56,15 +57,15 @@ class PackageDownloadWindow extends ManagedWindow {
       this.downloadReason === PackageDownloadReason.LoadFailed;
 
     return new Promise<void>((resolve, reject) => {
+      const controller = new AbortController();
       let downloadSuccess = false;
       let importing = false;
-      const controller = new AbortController();
       wnd.webContents.ipc.on("download-package", async (_event, source?: string) => {
         if (importing) return;
         importing = true;
         try {
           const report = (progress: import("@shared/types/package-download").ImportProgress) => {
-            if (!wnd.isDestroyed()) wnd.webContents.send("download-package-progress", progress);
+            sendIfAlive(wnd, "download-package-progress", progress);
           };
           if (source === "manual") {
             const result = await dialog.showOpenDialog(wnd, {
@@ -86,11 +87,10 @@ class PackageDownloadWindow extends ManagedWindow {
           if (!wnd.isDestroyed()) wnd.close();
         } catch (error) {
           LOGGER.error({ err: toError(error) }, "Resource import failed");
-          if (!wnd.isDestroyed())
-            wnd.webContents.send("download-package-progress", {
-              step: "failed",
-              error: error instanceof Error ? error.message : String(error),
-            });
+          sendIfAlive(wnd, "download-package-progress", {
+            step: "failed",
+            error: error instanceof Error ? error.message : String(error),
+          });
         } finally {
           importing = false;
         }
