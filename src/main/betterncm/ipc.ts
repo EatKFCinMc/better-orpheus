@@ -4,7 +4,9 @@ import * as fs from "node:fs";
 import { unpackSync, directorySnapshot, getDisks } from "./fs-helpers";
 import { root, pathFor, readPath, readDirectory, readText, mkdir, rename, version } from "./host";
 import { removePath, reloadPlugins } from "./plugin-runtime";
-import { bootstrapPayload } from "./bootstrap";
+import { bootstrapPayloadAsync } from "./bootstrap";
+import { getRegisteredNativeApis, handlePageOp } from "./native/manager";
+import type { PageOp } from "./native/router";
 
 function properties(path: string) {
   const stat = fs.lstatSync(path);
@@ -23,7 +25,7 @@ function nativeCall(name: string, args: string[], wnd: BrowserWindow) {
   const path = () => pathFor(args[0]);
   switch (name) {
     case "internal.bootstrap":
-      return bootstrapPayload(args[0] === "true");
+      return bootstrapPayloadAsync(args[0] === "true");
     case "fs.watchSnapshot":
       return directorySnapshot(root, args[0]);
     case "fs.unzip":
@@ -98,7 +100,7 @@ function nativeCall(name: string, args: string[], wnd: BrowserWindow) {
         throw new TypeError("Expected two numbers");
       return "🍊🍊🍊" + (Number(args[0]) + Number(args[1])).toFixed(6);
     case "native_plugin.getRegisteredAPIs":
-      return [];
+      return getRegisteredNativeApis();
     default:
       throw new Error(`BetterNCM API unsupported on Linux: ${name}`);
   }
@@ -115,10 +117,28 @@ export function registerBetterNCMIpc() {
     try {
       const wnd = BrowserWindow.fromWebContents(event.sender);
       if (!wnd || !isTrustedCaller(event)) throw new Error("Invalid BetterNCM caller");
-      event.returnValue = { value: nativeCall(name, args, wnd) };
+      const value = nativeCall(name, args, wnd);
+      if (value instanceof Promise)
+        value.then(
+          (resolved) => (event.returnValue = { value: resolved }),
+          (err) => (event.returnValue = { error: String(err) })
+        );
+      else event.returnValue = { value };
     } catch (err) {
       event.returnValue = { error: String(err) };
     }
+  });
+  // Native plugin calls: one step of the page's blocking call loop. The reply
+  // is set once the host answers or needs the page to run a callback.
+  ipcMain.on("betterncm.nativePlugin", (event, op: PageOp) => {
+    if (!isTrustedCaller(event)) {
+      event.returnValue = { error: "Invalid BetterNCM caller" };
+      return;
+    }
+    handlePageOp(event.sender, op).then(
+      (reply) => (event.returnValue = reply),
+      (err) => (event.returnValue = { error: String(err) })
+    );
   });
   ipcMain.handle("betterncm.nativeAsync", async (event, name: string, args: string[]) => {
     if (!isTrustedCaller(event) || !BrowserWindow.fromWebContents(event.sender))

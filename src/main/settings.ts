@@ -1,6 +1,10 @@
 // Known entries, undefined refers to no default value
 const KV_ENTRIES: Record<string, unknown> = {
   "audio.currentDevice": undefined,
+  "betterncm.nativePlugins.enabled": false,
+  "betterncm.nativePlugins.wineBinary": "",
+  "betterncm.nativePlugins.disabled": [],
+  "betterncm.nativePlugins.pipeBridge": true,
   "desktopLyrics.interpolatedLyricLine": true,
   "desktopLyrics.opacity": 1,
   "tray.clickBehavior": "always-show-menu",

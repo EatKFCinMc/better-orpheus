@@ -1,4 +1,5 @@
 import { marketMatchesNCM, transformMarketSource } from "./market-compatibility";
+import { installNativePluginShim } from "./native-shim";
 import { satisfies } from "semver";
 import React from "react";
 import * as ReactDOM from "react-dom";
@@ -37,6 +38,8 @@ window.fetch = async (input, init) => {
   }
   return response!;
 };
+// Before any plugin code can grab `betterncm_native.native_plugin`.
+installNativePluginShim();
 // Keep API initialization synchronous: startup scripts run before the page core.
 // esbuild bundles this local require; it does not require Node in the renderer.
 require("../../chromatic/src/js-framework/src/index");

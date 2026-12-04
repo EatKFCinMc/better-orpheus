@@ -28,6 +28,7 @@ interface LoaderOptions {
     loadedPlugins?: Record<string, Plugin>;
     betterNCMStartupErrors?: Record<string, string>;
     betterNCMPluginErrors?: Record<string, string>;
+    betterNCMNativePlugins?: Record<string, { status: string; message?: string }>;
     betterNCMSatisfies(version: string, range: string): boolean;
     betterNCMTransformPluginSource?(source: string): string;
     betterNCMReportErrors?(): void;
@@ -105,7 +106,19 @@ export async function loadPlugins(options: LoaderOptions) {
     const { manifest, path, devMode } = item;
     visiting.add(slug);
     try {
-      if (manifest.native_plugin) throw new Error("Windows native plugin requires a Linux port");
+      if (manifest.native_plugin) {
+        // Wine support (optional) reports per-plugin state; no state means
+        // it is switched off.
+        const native = page.betterNCMNativePlugins?.[slug];
+        if (!native)
+          throw new Error("此乃 Windows 原生插件，请先在管理菜单启用「Windows 原生插件（Wine）」");
+        if (native.status === "unavailable")
+          throw new Error(`Windows 原生插件无法加载：${native.message ?? "原因未知"}`);
+        if (native.status === "skipped")
+          console.info(`BetterNCM native part of ${slug} skipped: ${native.message}`);
+        if (native.status === "failed")
+          console.warn(`BetterNCM native part of ${slug} failed: ${native.message}`);
+      }
       const range = manifest["ncm-version-req"];
       if (range && !page.betterNCMSatisfies(options.getNCMVersion(), range))
         throw new Error("Unsupported NCM version: " + range);

@@ -29,6 +29,7 @@ Better Orpheus is an Electron-based host for Netease Cloud Music's Orpheus brows
 | Renderer UI     | Svelte 5 + Tailwind CSS (`gui/`, including settings, context menus, etc.) |
 | Build Tools     | Electron Forge + Vite                                                     |
 | Package Manager | pnpm workspace                                                            |
+| Native Plugins  | Optional: Wine ≥ 10.1 + Rust (Windows host cross-compiled with mingw-w64) |
 
 ### Directory Structure
 
@@ -41,10 +42,13 @@ better-orpheus/
 │   │   ├── bridge/         # Bridge main-process side (IPC registration & window modules)
 │   │   ├── calls/          # IPC command handlers (winhelper, app, etc.)
 │   │   ├── packs/          # WebPack / SkinPack loaders
+│   │   ├── betterncm/      # BetterNCM main-process host (plugin installation, betterncm:// protocol, injection, IPC)
+│   │   │   └── native/     # Optional Wine native plugin support: host processes, call routing, named pipe bridge
 │   │   ├── menu.ts         # Context menu management (Electron BrowserWindow)
 │   │   ├── orpheus.ts      # orpheus:// custom protocol
 │   │   ├── window.ts       # BrowserWindow management
 │   │   └── ...             # Networking, crypto, download, cache, tray, etc.
+│   ├── betterncm/          # BetterNCM page runtime, plugin loader, browser API adapters, native plugin shim
 │   ├── preload/            # Preload-exposed APIs (channel bridge)
 │   │   ├── bridge.ts       # Typed bridge exposure (exposeApi)
 │   │   └── ...             # Playback control, music recognition, IM bridge, etc.
@@ -69,7 +73,8 @@ better-orpheus/
 │   ├── dbus/               # Linux D-Bus integration (generic client, MPRIS media session, lyrics service)
 │   ├── nowplaying/         # macOS media session (MPNowPlayingInfoCenter)
 │   ├── sys-win32/          # Windows media session (SMTC) and scheduled power-off
-│   └── lifecycle/          # Exit callbacks and lifecycle utilities
+│   └── native-host/        # Optional: native plugin host run under Wine, bncm-host.exe and a fake libcef.dll (separate Cargo workspace)
+├── chromatic/              # Upstream BetterNCM (Git submodule, pinned)
 ├── plugins/                # Electron Forge plugins & Makers (deb / rpm / flatpak, logging, etc.)
 ├── scripts/                # Build scripts (module compilation, Flatpak, etc.)
 ├── packaging/              # Per-platform packaging configuration
@@ -97,6 +102,11 @@ flowchart TB
         fonts[System Font Enumeration]
     end
 
+    subgraph Wine["Wine (optional)"]
+        host["bncm-host.exe<br/>native plugin DLL + fake libcef.dll"]
+        broker["bncm-host.exe --broker<br/>named pipe bridge"]
+    end
+
     renderer -->|window.channel| preload
     preload -->|ipcRenderer| main
     bridge_ct -.->|type constraint| bridge_pl
@@ -108,6 +118,10 @@ flowchart TB
     main -->|napi binding| db
     main -->|napi binding| win
     main -->|napi binding| fonts
+    renderer -->|"BetterNCM plugins<br/>betterncm_native"| preload
+    main -->|TCP loopback| host
+    main -->|TCP loopback| broker
+    broker -->|Unix socket| discord[Linux Discord RPC]
 ```
 
 - **Main Process** (`src/main/`) is the control center: manages BrowserWindow lifecycle, registers the `orpheus://` protocol, handles network requests, and dispatches IPC calls.
@@ -118,12 +132,15 @@ flowchart TB
   3. **Renderer Side** (`gui/src/lib/bridge.ts` → `getBridge<T>(name)`) — uses a Proxy to map property access to channel paths: `api.cache.getStats()` → `_call("cache.getStats")`, `api.events.lyricsUpdate(cb)` → `_on("lyricsUpdate", cb)`, providing full type inference and IDE autocompletion.
   4. **Main Side** (`src/main/bridge/register.ts` → `registerIpcHandlers(wc, prefix, handlers)`) — walks the handler object tree, automatically registering `ipc.handle()` for each leaf function; the `events` subtree is excluded (push-from-main only).
 - **GUI** (`gui/`) is a Svelte SPA responsible for settings, desktop lyrics, context menus, mini player, and all auxiliary UI, loaded via the `gui://` protocol. Menus are rendered as transparent frameless BrowserWindows (using a fullscreen overlay approach on Wayland due to protocol limitations).
+- **BetterNCM Compatibility Layer** (`src/betterncm/`, `src/main/betterncm/`) injects the BetterNCM runtime into the main window, loads BetterNCM plugins from the plugin market, and serves plugin files and host APIs over the `betterncm://` protocol. The upstream framework is pinned as a Git submodule in `chromatic/` and transformed into `assets/betterncm/` by `pnpm build:betterncm`.
+- **Windows Native Plugins** (optional, off by default, enabled from the "Plugins" menu of the management window): some BetterNCM plugins ship Windows DLLs. Better Orpheus runs them unmodified: `bncm-host.exe` loads the DLL in a dedicated Wine prefix (`<data dir>/betterncm/wineprefix`) next to a fake `libcef.dll` that implements a subset of the CEF C API. The page's calls into native APIs go through a synchronous preload IPC to the main process and then over TCP loopback to the host process; the plugin's callbacks into the page travel back the same way. The main-process side lives in `src/main/betterncm/native/`, the Windows side in `modules/native-host/`. `bncm-host.exe --broker` is the named pipe bridge, connecting the plugin's `\\.\pipe\discord-ipc-N` to Discord's Unix socket on Linux.
 - **Native Modules** (`modules/`) provide low-level capabilities to the Electron main process via napi-rs: SQLite database (with Chinese pinyin collation), cross-platform window utilities (deep Linux integration for Wayland/X11 protocol interception, input region control, window dragging, cursor capture), system font enumeration, AV3A audio decoding, and per-platform system integrations (`dbus/` generic D-Bus client + MPRIS + lyrics service, `nowplaying/`, `sys-win32/` Windows media session and scheduled power-off); `audio-effect/` is compiled to WebAssembly and consumed by the AudioWorklet in `src/worklets/`.
 
 ### Key Concepts
 
 - **Pack Files**: Netease's `.ntpk` / `.pack` resource format, containing HTML, JS, CSS, images, and other Orpheus runtime assets. Better Orpheus automatically downloads them from Netease's CDN on first launch and stores them in `{userData}/package/`.
-- **Custom Protocols**: The project registers three privileged schemes — `orpheus://` (the web app itself), `gui://` (Svelte auxiliary UI), and `audio://` (audio streaming) — all supporting Fetch API and CORS.
+- **Custom Protocols**: The project registers four privileged schemes — `orpheus://` (the web app itself), `gui://` (Svelte auxiliary UI), `audio://` (audio streaming), and `betterncm://` (BetterNCM plugin files and host APIs) — all supporting Fetch API and CORS.
+- **BetterNCM Plugins**: installed in `<data dir>/betterncm/plugins/`. Pure JS plugins run directly in the main window. For native plugins that ship Windows DLLs, the native part loads only when Windows native plugin support is enabled; otherwise the plugin's UI part still loads and the loader reports that the support needs to be enabled.
 - **Menu Rendering**: Context menus use Electron BrowserWindows (frameless, transparent, always-on-top) loading the `gui://frontend/menu` route. On non-Wayland environments, a positioned popup window is used; on Wayland, a fullscreen transparent overlay with cursor capture is used due to protocol constraints.
 
 ## Submitting Issues
@@ -203,6 +220,17 @@ Run from the root directory:
 ```sh
 pnpm build:modules # Build all modules (will build both Rust and Node code)
 ```
+
+### Build the Windows Native Plugin Host (Optional)
+
+Only needed when working on or testing Windows native plugin support. The host is cross-compiled for 64-bit and 32-bit Windows and needs mingw-w64 (providing `x86_64-w64-mingw32-gcc` and `i686-w64-mingw32-gcc`) plus the matching Rust targets:
+
+```sh
+rustup target add x86_64-pc-windows-gnu i686-pc-windows-gnu
+pnpm build:native-host # fails without the 64-bit toolchain; without the 32-bit one it only skips the 32-bit host
+```
+
+`pnpm build:modules` builds it as well, but only skips it with a notice when the toolchain is incomplete. Running native plugins also requires Wine ≥ 10.1.
 
 ### Start Development Mode
 

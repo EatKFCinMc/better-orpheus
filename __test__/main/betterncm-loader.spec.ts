@@ -70,6 +70,9 @@ it("isolates broken and native plugins while loading dependencies before healthy
     expect(Object.keys(loaded).sort()).toEqual(["Base", "Dependant", "OptionalBase", "OptionalUI"]);
     expect(order.indexOf("Base")).toBeLessThan(order.indexOf("Dependant"));
     expect(Object.keys(host.betterNCMPluginErrors).sort()).toEqual(["Broken", "Missing", "Native"]);
+    expect((host.betterNCMPluginErrors as Record<string, string>).Native).toContain(
+      "启用「Windows 原生插件（Wine）」"
+    );
     vi.runOnlyPendingTimers();
   } finally {
     vi.useRealTimers();

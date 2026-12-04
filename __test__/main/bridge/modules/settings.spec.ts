@@ -48,6 +48,31 @@ describe("registerSettingsHandlers", () => {
     expect(kv.deleteMany).toHaveBeenCalledWith(["a"]);
   });
 
+  it("refuses generic writes to the Wine native plugin switches", async () => {
+    const win = createFakeWindow();
+    registerSettingsHandlers(win.wnd);
+    const key = "betterncm.nativePlugins.enabled";
+
+    await expect(win.invoke("settings.set", key, true)).resolves.toBe(false);
+    await expect(
+      win.invoke("settings.setMany", [
+        { key: "proxy", value: 1 },
+        { key, value: true },
+      ])
+    ).resolves.toEqual([false, false]);
+    await expect(win.invoke("settings.delete", key)).resolves.toBe(false);
+    await expect(win.invoke("settings.deleteMany", ["proxy", key])).resolves.toEqual([
+      false,
+      false,
+    ]);
+    await expect(win.invoke("settings.get", key)).resolves.toBe(`value:${key}`);
+
+    expect(kv.set).not.toHaveBeenCalled();
+    expect(kv.setMany).not.toHaveBeenCalled();
+    expect(kv.delete).not.toHaveBeenCalled();
+    expect(kv.deleteMany).not.toHaveBeenCalled();
+  });
+
   it("forwards store changes to the renderer", async () => {
     const win = createFakeWindow();
     registerSettingsHandlers(win.wnd);

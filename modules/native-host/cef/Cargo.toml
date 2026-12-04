@@ -1,0 +1,14 @@
+[package]
+name = "bncm-cef-shim"
+version = "0.1.0"
+edition = "2024"
+description = "Fake libcef.dll exposing the CEF 91 C API subset BetterNCM native plugins use"
+
+[lib]
+name = "libcef"
+crate-type = ["cdylib"]
+
+[dependencies]
+windows-sys.workspace = true
+serde_json = "1"
+base64 = "0.22"

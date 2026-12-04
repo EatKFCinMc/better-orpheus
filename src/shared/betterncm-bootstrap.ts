@@ -2,6 +2,10 @@ export interface BetterNCMBootstrapPayload {
   source: string;
   key: string;
   startupScripts: { slug: string; source: string }[];
+  nativePlugins?: Record<
+    string,
+    { status: "ready" | "failed" | "skipped" | "unavailable"; message?: string }
+  >;
 }
 
 type BetterNCMPage = Window & { __betterNCMStarted?: boolean };
@@ -24,6 +28,7 @@ export function startBetterNCMInPage(payload: BetterNCMBootstrapPayload) {
     BETTERNCM_API_PATH: "betterncm://runtime/api",
     BETTERNCM_FILES_PATH: "betterncm://runtime/local",
     __betterNCMStartupScripts: payload.startupScripts,
+    betterNCMNativePlugins: payload.nativePlugins ?? {},
   });
   // Execute the bundled framework in the page realm.
   // oxlint-disable-next-line eslint/no-eval

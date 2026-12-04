@@ -6,6 +6,7 @@ import { listInstalledPlugins, removeSelectedPlugins, removeInstalledPath } from
 import { pluginPath } from "./files";
 import { setHijackPlugins } from "./hijacks";
 import { root, assets, config, hostErrors, pathFor, loadConfig } from "./host";
+import { isNativePluginActive, pluginSlug } from "./native/state";
 
 async function unpack(path: string, dest: string) {
   const archive = await unzipper.Open.file(path);
@@ -81,7 +82,8 @@ export function refreshHijacks() {
         const manifest = JSON.parse(
           fs.readFileSync(join(root, folder, entry, "manifest.json"), "utf8")
         );
-        if (!manifest.native_plugin) manifests.push(manifest);
+        if (!manifest.native_plugin || isNativePluginActive(pluginSlug(manifest)))
+          manifests.push(manifest);
       } catch (error) {
         console.warn("BetterNCM manifest skipped", entry, error);
       }

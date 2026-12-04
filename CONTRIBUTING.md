@@ -22,13 +22,14 @@ Better Orpheus 是一个基于 Electron 打造的网易云音乐 Orpheus 浏览�
 
 ### 技术栈
 
-| 层级     | 技术                                                      |
-| -------- | --------------------------------------------------------- |
-| 应用壳   | Electron + Node                                           |
-| 原生模块 | Rust（napi-rs / WebAssembly），通过 Cargo workspace 管理  |
-| 渲染界面 | Svelte 5 + Tailwind CSS（`gui/`，包括设置页、右键菜单等） |
-| 构建工具 | Electron Forge + Vite                                     |
-| 包管理   | pnpm workspace                                            |
+| 层级     | 技术                                                              |
+| -------- | ----------------------------------------------------------------- |
+| 应用壳   | Electron + Node                                                   |
+| 原生模块 | Rust（napi-rs / WebAssembly），通过 Cargo workspace 管理          |
+| 渲染界面 | Svelte 5 + Tailwind CSS（`gui/`，包括设置页、右键菜单等）         |
+| 构建工具 | Electron Forge + Vite                                             |
+| 包管理   | pnpm workspace                                                    |
+| 原生插件 | 可选：Wine ≥ 10.1 + Rust（mingw-w64 交叉编译的 Windows 宿主程序） |
 
 ### 目录结构
 
@@ -41,10 +42,13 @@ better-orpheus/
 │   │   ├── bridge/         # Bridge 主进程侧（IPC 注册与各窗口模块）
 │   │   ├── calls/          # IPC 命令处理器（winhelper、app 等）
 │   │   ├── packs/          # WebPack / SkinPack 加载器
+│   │   ├── betterncm/      # BetterNCM 主进程宿主（插件安装、betterncm:// 协议、注入、IPC）
+│   │   │   └── native/     # 可选的 Wine 原生插件支持：宿主进程管理、调用路由、命名管道桥
 │   │   ├── menu.ts         # 右键菜单管理（Electron BrowserWindow）
 │   │   ├── orpheus.ts      # orpheus:// 自定义协议
 │   │   ├── window.ts       # BrowserWindow 管理
 │   │   └── ...             # 网络请求、加解密、下载、缓存、托盘等
+│   ├── betterncm/          # BetterNCM 页面运行时、插件加载器、浏览器 API 适配、原生插件 shim
 │   ├── preload/            # preload 暴露的 API（channel 桥接）
 │   │   ├── bridge.ts       # 类型化 Bridge 暴露（exposeApi）
 │   │   └── ...             # 播放控制、听歌识曲、云信 IM 桥接等
@@ -69,7 +73,8 @@ better-orpheus/
 │   ├── dbus/               # Linux D-Bus 集成（通用客户端、MPRIS 媒体会话、歌词服务）
 │   ├── nowplaying/         # macOS 媒体会话（MPNowPlayingInfoCenter）
 │   ├── sys-win32/          # Windows 媒体会话（SMTC）与定时关机
-│   └── lifecycle/          # 退出回调等生命周期工具
+│   └── native-host/        # 可选：在 Wine 中运行的原生插件宿主 bncm-host.exe 与假 libcef.dll（独立 Cargo 工作区）
+├── chromatic/              # 上游 BetterNCM（Git 子模块，固定版本）
 ├── plugins/                # Electron Forge 插件与 Maker（deb / rpm / flatpak、日志等）
 ├── scripts/                # 构建脚本（模块编译、Flatpak 等）
 ├── packaging/              # 各平台打包配置
@@ -97,6 +102,11 @@ flowchart TB
         fonts[系统字体枚举]
     end
 
+    subgraph Wine["Wine（可选）"]
+        host["bncm-host.exe<br/>原生插件 DLL + 假 libcef.dll"]
+        broker["bncm-host.exe --broker<br/>命名管道桥"]
+    end
+
     renderer -->|window.channel| preload
     preload -->|ipcRenderer| main
     bridge_ct -.->|类型约束| bridge_pl
@@ -108,6 +118,10 @@ flowchart TB
     main -->|napi 绑定| db
     main -->|napi 绑定| win
     main -->|napi 绑定| fonts
+    renderer -->|"BetterNCM 插件<br/>betterncm_native"| preload
+    main -->|TCP 回环| host
+    main -->|TCP 回环| broker
+    broker -->|Unix socket| discord[Linux Discord RPC]
 ```
 
 - **主进程**（`src/main/`）是控制中心：管理 BrowserWindow 生命周期、注册 `orpheus://` 协议、处理网络请求、分发 IPC 调用。
@@ -118,12 +132,15 @@ flowchart TB
   3. **Renderer 侧**（`gui/src/lib/bridge.ts` → `getBridge<T>(name)`）—— 用 Proxy 将属性访问自动映射为 channel 路径：`api.cache.getStats()` → `_call("cache.getStats")`，`api.events.lyricsUpdate(cb)` → `_on("lyricsUpdate", cb)`，提供完整的类型推导和 IDE 自动补全。
   4. **Main 侧**（`src/main/bridge/register.ts` → `registerIpcHandlers(wc, prefix, handlers)`）—— 遍历 handler 对象树，自动为每个叶子函数注册 `ipc.handle()`；`events` 子树被排除（纯 push-from-main）。
 - **GUI 界面**（`gui/`）是一个 Svelte 单页应用，负责设置页、桌面歌词、右键菜单、迷你播放器等所有辅助界面，通过 `gui://` 协议加载。菜单以透明无边框 BrowserWindow 形式呈现（Wayland 下使用全屏覆盖层方案）。
+- **BetterNCM 兼容层**（`src/betterncm/`、`src/main/betterncm/`）在主界面注入 BetterNCM 运行时，加载插件市场中的 BetterNCM 插件，并通过 `betterncm://` 协议提供插件文件与宿主 API。上游框架以 Git 子模块形式固定在 `chromatic/`，构建时由 `pnpm build:betterncm` 转换为 `assets/betterncm/`。
+- **Windows 原生插件**（可选，默认关闭，在管理窗口「插件菜单」中开启）：部分 BetterNCM 插件附带 Windows DLL。Better Orpheus 不修改这些插件，而是在独立的 Wine prefix（`<数据目录>/betterncm/wineprefix`）中用 `bncm-host.exe` 加载 DLL，并提供一个实现了 CEF C API 子集的假 `libcef.dll`。页面对原生 API 的调用经 preload 的同步 IPC 转到主进程，再通过 TCP 回环转给宿主进程；插件对页面的回调按原路返回。主进程侧在 `src/main/betterncm/native/`，Windows 侧在 `modules/native-host/`。`bncm-host.exe --broker` 是命名管道桥，把插件对 `\\.\pipe\discord-ipc-N` 的连接转到 Linux 上 Discord 的 Unix socket。
 - **原生模块**（`modules/`）通过 napi-rs 为 Electron 主进程提供底层能力：SQLite 数据库（含中文拼音排序）、跨平台窗口工具（Linux 下深度集成 Wayland/X11 协议拦截、输入区域设置、窗口拖拽、光标捕获）、系统字体枚举、AV3A 音频解码，以及各平台系统集成（`dbus/` 通用 D-Bus 客户端 + MPRIS + 歌词服务、`nowplaying/`、`sys-win32/` Windows 媒体会话与定时关机）等；`audio-effect/` 则编译为 WebAssembly，供 `src/worklets/` 中的 AudioWorklet 使用。
 
 ### 关键概念
 
 - **Pack 包**：网易的 `.ntpk` / `.pack` 资源格式，包含 HTML、JS、CSS、图片等 Orpheus 运行时资源。Better Orpheus 启动时自动从网易 CDN 下载，存放在 `{userData}/package/`。
-- **自定义协议**：项目注册了三个特权 scheme —— `orpheus://`（Web 应用本体）、`gui://`（Svelte 辅助 UI）、`audio://`（音频流），均支持 Fetch API 和 CORS。
+- **自定义协议**：项目注册了四个特权 scheme —— `orpheus://`（Web 应用本体）、`gui://`（Svelte 辅助 UI）、`audio://`（音频流）、`betterncm://`（BetterNCM 插件文件与宿主 API），均支持 Fetch API 和 CORS。
+- **BetterNCM 插件**：安装在 `<数据目录>/betterncm/plugins/`。纯 JS 插件直接在主界面运行；带 Windows DLL 的原生插件只有在开启 Windows 原生插件支持后才会加载原生部分，未开启时插件的界面部分仍会加载，并在加载器中提示需要开启。
 - **菜单渲染**：右键菜单使用 Electron BrowserWindow（无边框、透明、置顶）加载 `gui://frontend/menu` 路由。非 Wayland 环境使用定位弹窗；Wayland 下因协议限制，使用全屏透明覆盖层 + 光标捕获方案。
 
 ## 提交 Issue
@@ -203,6 +220,17 @@ pnpm install
 ```sh
 pnpm build:modules # 构建所有模块（会同时构建 Rust 和 Node 代码）
 ```
+
+### 构建 Windows 原生插件宿主（可选）
+
+只有需要开发或测试 Windows 原生插件支持时才需要这一步。宿主程序为 64 位和 32 位 Windows 交叉编译，需要 mingw-w64（提供 `x86_64-w64-mingw32-gcc` 和 `i686-w64-mingw32-gcc`）和对应的 Rust 目标：
+
+```sh
+rustup target add x86_64-pc-windows-gnu i686-pc-windows-gnu
+pnpm build:native-host # 缺少 64 位工具链时报错；缺少 32 位工具链时只跳过 32 位宿主
+```
+
+`pnpm build:modules` 也会顺带构建它，但工具链不全时只会跳过并给出提示。运行时还需要 Wine ≥ 10.1。
 
 ### 启动开发模式
 

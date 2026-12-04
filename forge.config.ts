@@ -13,6 +13,7 @@ import { FuseV1Options, FuseVersion } from "@electron/fuses";
 
 import pkg from "./package.json" with { type: "json" };
 import { metadata } from "./packaging/resources/metadata";
+import { stageNativeHost } from "./packaging/common/native-host";
 
 import MakerAppImage from "./plugins/MakerAppImage";
 import MakerDeb from "./plugins/MakerDeb";
@@ -66,6 +67,14 @@ const config: ForgeConfig = {
           proc.on("error", resolve);
           proc.on("exit", resolve);
         });
+      },
+    ],
+
+    // Optional Wine host for Windows native plugins, read from
+    // `resources/native-host/{x64,x86}` by the packaged app.
+    afterCopyExtraResources: [
+      async ({ buildPath, platform, arch }) => {
+        await stageNativeHost(resolve(buildPath, "resources"), platform, arch);
       },
     ],
 

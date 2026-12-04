@@ -94,6 +94,15 @@ function native(name: string, ...args: unknown[]) {
   if (e.returnValue.error) throw Error(e.returnValue.error);
   return e.returnValue.value;
 }
+/** For calls the main process answers after awaiting (bootstrap, native plugins). */
+async function nativeAsync(name: string, ...args: unknown[]) {
+  state.nativeCalled.add(name);
+  const e = event();
+  state.handlers["betterncm.native"](e, name, args);
+  await vi.waitFor(() => expect(e.returnValue).toBeDefined());
+  if (e.returnValue.error) throw Error(e.returnValue.error);
+  return e.returnValue.value;
+}
 async function request(path: string, params: Record<string, string> = {}, init: RequestInit = {}) {
   state.called.add(path);
   return state.route(
@@ -115,7 +124,7 @@ beforeAll(async () => {
   fs.writeFileSync(join(root, "config.json"), "{broken");
   host = await import("../../src/main/betterncm");
   await host.initializeBetterNCM();
-  key = native("internal.bootstrap", "false").key;
+  key = (await nativeAsync("internal.bootstrap", "false")).key;
 });
 afterAll(() => fs.rmSync(temp, { recursive: true, force: true }));
 it("runs the serialized fallback in the page world and skips an already started page", async () => {
@@ -327,7 +336,7 @@ it("verifies native app and extension methods without crashing, updating or rest
   expect(state.relaunch).toHaveBeenCalled();
   expect(state.quit).toHaveBeenCalled();
   expect(native("native_plugin.getRegisteredAPIs")).toEqual([]);
-  expect(() => native("native_plugin.call", "dll.fn", [])).toThrow("unsupported");
+  await expect(nativeAsync("native_plugin.call", "dll.fn", [])).rejects.toThrow("unsupported");
   expect(() => native("app.auto_update", "source")).toThrow("unsupported");
   expect(() => native("app.crash")).toThrow("disabled");
   expect(native("test.add", 2, 3.5)).toBe(5.5);
