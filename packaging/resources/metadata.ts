@@ -100,6 +100,9 @@ export const metadata: Metadata = {
       // directory for Flatpak ones (see discordSocketDirs in
       // src/main/betterncm/native/broker.ts).
       finishArgs: [
+        // Wine's 32-bit (WoW64) processes make i386 syscalls, which the
+        // sandbox's seccomp filter kills with SIGSYS unless multiarch is on.
+        "--allow=multiarch",
         ...Array.from({ length: 10 }, (_, n) => `--filesystem=xdg-run/discord-ipc-${n}`),
         "--filesystem=xdg-run/app/com.discordapp.Discord:ro",
         "--filesystem=xdg-run/app/com.discordapp.DiscordCanary:ro",
