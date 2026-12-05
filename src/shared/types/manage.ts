@@ -32,6 +32,8 @@ export interface NativePluginsOverview {
   envOverride: boolean;
   needsReload: boolean;
   wineBinary: string;
+  /** What an empty Wine path falls back to: the Flatpak's bundled Wine, or `wine`. */
+  defaultWineBinary: string;
   wine: { ok: boolean; version?: string; message?: string };
   /** Host programs present, per architecture. */
   hostBinaries: { x64: boolean; x86: boolean };

@@ -22,6 +22,17 @@ export interface FlatpakMetadata {
   finishArgs: string[];
   /** Extra manifest modules appended before the app module (currently none). */
   modules?: unknown[];
+  /** The Flatpak variant that bundles Wine for Windows native plugins. */
+  wine: FlatpakWineMetadata;
+}
+
+/** A pinned portable (new WoW64, 64-bit libraries only) Wine build. */
+export interface FlatpakWineMetadata {
+  version: string;
+  url: string;
+  sha256: string;
+  /** Extra permissions on top of `finishArgs`, for what native plugins reach. */
+  finishArgs: string[];
 }
 
 /** Windows installer naming: `package.json`'s `name` is not a shortcut name. */
@@ -80,5 +91,21 @@ export const metadata: Metadata = {
       "--talk-name=org.kde.StatusNotifierWatcher",
       "--own-name=io.github.EatKFCinMc.BetterOrpheus",
     ],
+    wine: {
+      version: "11.23",
+      url: "https://github.com/Kron4ek/Wine-Builds/releases/download/11.23/wine-11.23-amd64-wow64.tar.xz",
+      sha256: "9f5cda8a0f5f8ca0e08337fd133952ae49f0eddf9f63a6879ccec47cdfcc294d",
+      // The named pipe bridge connects plugins to Discord's IPC sockets, at the
+      // top of XDG_RUNTIME_DIR for native clients or under their own sandbox
+      // directory for Flatpak ones (see discordSocketDirs in
+      // src/main/betterncm/native/broker.ts).
+      finishArgs: [
+        ...Array.from({ length: 10 }, (_, n) => `--filesystem=xdg-run/discord-ipc-${n}`),
+        "--filesystem=xdg-run/app/com.discordapp.Discord:ro",
+        "--filesystem=xdg-run/app/com.discordapp.DiscordCanary:ro",
+        "--filesystem=xdg-run/app/dev.vencord.Vesktop:ro",
+        "--filesystem=xdg-run/.flatpak/dev.vencord.Vesktop/xdg-run:ro",
+      ],
+    },
   },
 };

@@ -185,6 +185,14 @@ const config: ForgeConfig = {
       baseVersion: metadata.flatpak.baseVersion,
       finishArgs: metadata.flatpak.finishArgs,
     }),
+    // Same app, plus a bundled Wine so Windows native plugins work in the sandbox.
+    new MakerFlatpak({
+      id: metadata.appId,
+      runtimeVersion: metadata.flatpak.runtimeVersion,
+      baseVersion: metadata.flatpak.baseVersion,
+      finishArgs: metadata.flatpak.finishArgs,
+      wine: metadata.flatpak.wine,
+    }),
     new MakerDeb(),
     new MakerRpm(),
     new MakerAppImage({ icon: metadata.icons }),

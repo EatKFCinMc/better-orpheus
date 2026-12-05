@@ -68,6 +68,15 @@ jobs:
           sudo apt-get update -y
           sudo apt-get install -y flatpak flatpak-builder appstream elfutils debhelper-compat
 
+      # The optional Wine host for Windows native plugins (modules/native-host)
+      # is cross-compiled for 64-bit and 32-bit Windows. It only ships in Linux
+      # x64 packages; without this toolchain it is skipped with a warning.
+      - name: Install Windows cross toolchain for the native plugin host
+        if: runner.os == 'Linux' && runner.arch == 'X64'
+        run: |
+          sudo apt-get install -y gcc-mingw-w64-x86-64 gcc-mingw-w64-i686
+          rustup target add --toolchain "${{ steps.toolchain.outputs.rust }}" x86_64-pc-windows-gnu i686-pc-windows-gnu
+
       - name: Validate metainfo
         if: runner.os == 'Linux'
         run: appstreamcli validate packaging/flatpak/metainfo.xml
@@ -98,6 +107,13 @@ jobs:
         with:
           name: flatpak-${{ inputs.runner }}
           path: out/make/flatpak/**
+          if-no-files-found: ignore
+
+      - name: Upload flatpak with Wine
+        uses: actions/upload-artifact@v7
+        with:
+          name: flatpak-wine-${{ inputs.runner }}
+          path: out/make/flatpak-wine/**
           if-no-files-found: ignore
 
       - name: Upload deb

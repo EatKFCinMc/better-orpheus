@@ -24,7 +24,8 @@
   async function refresh(syncWineBinary = false) {
     try {
       overview = await api.nativePlugins.overview();
-      if (syncWineBinary) wineBinary = overview.wineBinary === "wine" ? "" : overview.wineBinary;
+      if (syncWineBinary)
+        wineBinary = overview.wineBinary === overview.defaultWineBinary ? "" : overview.wineBinary;
       loadError = "";
     } catch {
       loadError = "获取原生插件状态失败。";
@@ -75,7 +76,8 @@
 <div class="mt-4 rounded-lg border p-4">
   <h2 class="font-semibold">Windows 原生插件（Wine）</h2>
   <p class="mt-1 text-sm text-gray-600">
-    部分插件附带 Windows DLL。启用后，Better Orpheus 会用 Wine 运行插件内的 DLL， 使其无需专门适配即可使用。
+    部分插件附带 Windows DLL。启用后，Better Orpheus 会用 Wine 运行插件内的 DLL，
+    使其无需专门适配即可使用。
   </p>
   <p class="mt-1 text-sm text-amber-700 dark:text-amber-400">
     原生插件以你的用户身份运行任意 Windows 代码，请只对你信任的插件启用。
@@ -194,7 +196,9 @@
     >
       <Input
         class="h-8 max-w-80 text-sm"
-        placeholder="wine（留空使用 PATH 中的 wine）"
+        placeholder={o.defaultWineBinary === "wine"
+          ? "wine（留空使用 PATH 中的 wine）"
+          : `留空使用内置的 Wine（${o.defaultWineBinary}）`}
         bind:value={wineBinary}
         disabled={busy}
       />
@@ -269,7 +273,8 @@
     <Dialog.Header>
       <Dialog.Title>启用 Windows 原生插件支持？</Dialog.Title>
       <Dialog.Description>
-        原生插件附带的 Windows DLL 将通过 Wine 以你的用户身份运行，可以读写你的文件、访问网络。请只在安装了你信任的原生插件后启用。
+        原生插件附带的 Windows DLL 将通过 Wine
+        以你的用户身份运行，可以读写你的文件、访问网络。请只在安装了你信任的原生插件后启用。
         首次启用会创建 Wine prefix（约 450 MB）。
       </Dialog.Description>
     </Dialog.Header>

@@ -23,6 +23,7 @@ import { peArch } from "./pe";
 import { PageSession, type PageOp, type PageReply } from "./router";
 import { nativePluginStates, pluginSlug } from "./state";
 import {
+  defaultWineBinary,
   ensurePrefix,
   killWineserver,
   probeWine,
@@ -306,7 +307,7 @@ async function readSettings() {
   return {
     pipeBridge: pipeBridge !== false,
     enabled: enabledSetting === true,
-    wineBinary: typeof binary === "string" && binary.trim() ? binary.trim() : "wine",
+    wineBinary: typeof binary === "string" && binary.trim() ? binary.trim() : defaultWineBinary(),
     disabled: Array.isArray(disabled) ? disabled.filter((s) => typeof s === "string") : [],
   };
 }
@@ -404,6 +405,7 @@ export async function getNativePluginsOverview(): Promise<NativePluginsOverview>
     envOverride: envOverride(),
     needsReload,
     wineBinary: config.wineBinary,
+    defaultWineBinary: defaultWineBinary(),
     wine: await probeCached(config.wineBinary),
     hostBinaries: { x64: hasHost("x64"), x86: hasHost("x86") },
     prefix: { path: prefixDir(), ready: existsSync(join(prefixDir(), ".bncm-prefix-ready")) },

@@ -16,10 +16,25 @@ export function parseWineVersion(output: string): [number, number] | undefined {
   return match ? [Number(match[1]), Number(match[2])] : undefined;
 }
 
+/** Wine bundled into the Flatpak variant that ships it (`*_wine.flatpak`). */
+const FLATPAK_WINE = "/app/wine/bin/wine";
+
+/** The Wine used when the user has not set one: the bundled one in Flatpak, else `wine` on PATH. */
+export function defaultWineBinary() {
+  return process.env.FLATPAK_ID && existsSync(FLATPAK_WINE) ? FLATPAK_WINE : "wine";
+}
+
 export function probeWine(wine: string): Promise<WineProbe> {
   return new Promise((resolve) => {
     execFile(wine, ["--version"], { timeout: 15_000 }, (error, stdout) => {
-      if (error) return resolve({ ok: false, message: `未找到 Wine（${wine}）` });
+      if (error)
+        return resolve({
+          ok: false,
+          message:
+            process.env.FLATPAK_ID && wine === "wine"
+              ? "这个 Flatpak 版本不含 Wine，需要改用带 Wine 的 Flatpak 版本"
+              : `未找到 Wine（${wine}）`,
+        });
       const version = stdout.trim();
       const parsed = parseWineVersion(version);
       if (!parsed)

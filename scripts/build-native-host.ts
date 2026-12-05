@@ -5,14 +5,14 @@
  *
  *   node scripts/build-native-host.ts [--strict] [--debug]
  *
- * Without `--strict` (the `build:modules` path) a missing toolchain only skips
- * the build with a warning, since Windows native plugin support is optional and
- * most build environments (CI, the Flatpak SDK) have no mingw-w64. With
- * `--strict` (`pnpm build:native-host`) the 64-bit host is required; the
- * 32-bit host stays optional in both modes and is skipped with a warning.
+ * Without `--strict` (the `build:modules` and packaging path) a missing
+ * toolchain or a host that fails to build is skipped with a warning, since
+ * Windows native plugin support is optional and many build environments (the
+ * Flatpak SDK, say) have no mingw-w64. With `--strict` (`pnpm build:native-host`)
+ * the 64-bit host is required; the 32-bit host stays optional in both modes.
  */
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 interface Target {
@@ -91,15 +91,38 @@ for (const target of TARGETS) {
   );
 }
 
-const cargoArgs = ["build", ...(debug ? [] : ["--release"])];
-for (const target of buildable) cargoArgs.push("--target", target.triple);
-console.log(
-  `native-host: building the ${buildable.map((target) => target.label).join(" and ")} host${buildable.length > 1 ? "s" : ""} (${debug ? "debug" : "release"})`
-);
+const profile = debug ? "debug" : "release";
 
-const child = spawn("cargo", cargoArgs, { cwd: crateDir, stdio: "inherit" });
-child.on("error", (error) => {
-  console.error(`native-host: ${error.message}`);
-  process.exit(1);
-});
-child.on("exit", (code, signal) => process.exit(code ?? (signal ? 1 : 0)));
+/** Builds one target; resolves to whether cargo succeeded. */
+function buildTarget(target: Target) {
+  console.log(`native-host: building the ${target.label} host (${profile})`);
+  const cargoArgs = ["build", ...(debug ? [] : ["--release"]), "--target", target.triple];
+  return new Promise<boolean>((resolveBuild) => {
+    const child = spawn("cargo", cargoArgs, { cwd: crateDir, stdio: "inherit" });
+    child.on("error", (error) => {
+      console.error(`native-host: ${error.message}`);
+      resolveBuild(false);
+    });
+    child.on("exit", (code) => resolveBuild(code === 0));
+  });
+}
+
+// One target at a time, so a toolchain that cannot build one host (an older
+// 32-bit mingw-w64, say) only loses that host. Outside `--strict` no failure
+// fails the caller: the app builds and packages without the optional host.
+for (const target of buildable) {
+  if (await buildTarget(target)) continue;
+  // Packaging copies whatever is in the output directory; a host from an
+  // earlier successful build must not ship as if it were this one.
+  for (const file of ["bncm-host.exe", "libcef.dll"])
+    rmSync(join(crateDir, "target", target.triple, profile, file), { force: true });
+  if (target.required && strict) {
+    console.error(`native-host: the ${target.label} host failed to build`);
+    process.exit(1);
+  }
+  console.warn(
+    `native-host: the ${target.label} host failed to build; packaging without it (${
+      target.required ? "Windows native plugins" : "32-bit plugins"
+    } will be unavailable)`
+  );
+}

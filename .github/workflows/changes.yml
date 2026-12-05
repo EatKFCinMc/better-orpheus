@@ -108,6 +108,7 @@ jobs:
               - "modules/**"
               - "scripts/**"
               - "packaging/**"
+              - "plugins/**"
               - "patches/**"
               - "assets/**"
               - "LICENSE"
