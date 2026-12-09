@@ -20,6 +20,10 @@ void ipcRenderer.invoke("audio.getDevice").then((deviceId) => {
 
 let buffering = false;
 let bufferProgress = 0;
+// The track whose `onLoad` has been sent. NCM reports progress only for an
+// opened track; buffer updates for a track still loading would report position
+// 0 for a song that has not started, which listeners take as a jump.
+let loadedId: string | null = null;
 
 function notifyBuffering(isBuffering: boolean) {
   if (buffering !== isBuffering) {
@@ -47,6 +51,7 @@ player.on("load", (event) => {
   ipcRenderer.send("player.timeupdate", 0);
   const { id } = event.data;
   bufferProgress = 0;
+  loadedId = id;
   fireNativeCall("audioplayer.onLoad", id, {
     activeCode: 0,
     code: 0,
@@ -148,6 +153,7 @@ player.on("playing", () => {
 });
 
 const onPlayProgress = () => {
+  if (player.currentId && player.currentId !== loadedId) return;
   fireNativeCall(
     "audioplayer.onPlayProgress",
     player.currentId,

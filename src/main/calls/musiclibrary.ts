@@ -1,5 +1,5 @@
 import { watch, type FSWatcher } from "node:fs";
-import { readdir, stat } from "node:fs/promises";
+import { stat } from "node:fs/promises";
 import path, { basename } from "node:path";
 import { createHash } from "node:crypto";
 
@@ -11,6 +11,7 @@ import { registerCallHandler } from "../calls";
 import { fileExists, isFileNotFound } from "../util/fs";
 import { isMusicFile } from "../util/musicFile";
 import { normalizePath } from "../util/path";
+import { listFiles } from "../util/walk";
 import { sendIfAlive } from "../util/send";
 import { toError } from "@shared/util";
 import { commentToID3Metadata } from "../id3";
@@ -42,13 +43,23 @@ type TrackEntry = {
   type: number;
 };
 
+/**
+ * A system folder, or null when it falls back to the home directory: Electron
+ * does that when the XDG user directory is not known, as inside Flatpak, and
+ * indexing all of home is never what the library means.
+ */
+function systemFolder(name: "music" | "downloads"): string | null {
+  const folder = app.getPath(name);
+  return path.resolve(folder) === path.resolve(app.getPath("home")) ? null : folder;
+}
+
 function getLibraryPath(library: MusicLibraries): string | null {
   try {
     switch (library) {
       case "<mymusic>":
-        return app.getPath("music");
+        return systemFolder("music");
       case "<download>":
-        return app.getPath("downloads");
+        return systemFolder("downloads");
       case "<windowsmedia>":
       case "<itunes>":
         return null;
@@ -263,11 +274,10 @@ registerCallHandler<[MusicLibraries, number], [boolean]>(
           });
         }
 
-        const entries = await readdir(libPath, { recursive: true });
+        const entries = await listFiles(libPath, isMusicFile);
         let processed = 0;
 
         for (const relative of entries) {
-          if (!isMusicFile(relative)) continue;
           try {
             const filePath = path.resolve(libPath, relative);
 

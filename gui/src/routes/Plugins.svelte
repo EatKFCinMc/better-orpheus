@@ -2,6 +2,7 @@
   import { Button } from "$lib/components/ui/button";
   import { getBridge } from "$lib/bridge";
   import type { ManageContract } from "@shared/contracts/manage-api";
+  import NativePluginsCard from "$lib/components/NativePluginsCard.svelte";
 
   const api = getBridge<ManageContract>("manage");
 
@@ -88,3 +89,4 @@
   {/await}
   {#if pluginError}<p class="mt-1 text-sm text-red-500">{pluginError}</p>{/if}
 </div>
+<NativePluginsCard />

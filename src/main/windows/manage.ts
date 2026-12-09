@@ -1,4 +1,5 @@
 import { getInstalledPlugins, deleteInstalledPlugins } from "../betterncm";
+import * as native from "../betterncm/native/manager";
 import os from "node:os";
 import path, { resolve } from "node:path";
 import { readdir, stat, rm } from "node:fs/promises";
@@ -73,6 +74,19 @@ class ManageWindow extends ManagedWindow {
       plugins: {
         list: async () => getInstalledPlugins(),
         remove: async (_event, ids) => deleteInstalledPlugins(ids),
+      },
+
+      nativePlugins: {
+        overview: async () => native.getNativePluginsOverview(),
+        prefixSize: async () => native.getNativePrefixSize(),
+        setEnabled: async (_event, value) => native.setNativePluginsEnabled(value === true),
+        setWineBinary: async (_event, path) => native.setNativeWineBinary(String(path)),
+        setPipeBridge: async (_event, value) => native.setNativePipeBridge(value === true),
+        setPluginDisabled: async (_event, slug, disabled) =>
+          native.setNativePluginDisabled(String(slug), disabled === true),
+        restart: async (_event, slug) => native.restartNativePlugin(String(slug)),
+        rebuildPrefix: async () => native.rebuildNativePrefix(),
+        reloadPage: async () => native.reloadNativePluginPage(),
       },
 
       cache: {

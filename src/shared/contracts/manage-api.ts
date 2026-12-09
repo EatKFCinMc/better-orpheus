@@ -1,6 +1,6 @@
 import type { InstalledPlugin } from "@shared/types/manage";
 import type { UpdateInfo } from "@shared/types/update";
-import type { CacheGroupStats, AllCacheStats } from "@shared/types/manage";
+import type { CacheGroupStats, AllCacheStats, NativePluginsOverview } from "@shared/types/manage";
 
 export type { CacheGroupStats, AllCacheStats };
 
@@ -23,6 +23,18 @@ export interface ManageContract {
   plugins: {
     list(): Promise<InstalledPlugin[]>;
     remove(ids: string[]): Promise<void>;
+  };
+  /** Wine support for Windows native plugins. */
+  nativePlugins: {
+    overview(): Promise<NativePluginsOverview>;
+    prefixSize(): Promise<number | null>;
+    setEnabled(enabled: boolean): Promise<void>;
+    setWineBinary(path: string): Promise<void>;
+    setPipeBridge(enabled: boolean): Promise<void>;
+    setPluginDisabled(slug: string, disabled: boolean): Promise<void>;
+    restart(slug: string): Promise<void>;
+    rebuildPrefix(): Promise<void>;
+    reloadPage(): Promise<void>;
   };
   cache: {
     getStats(): Promise<AllCacheStats>;

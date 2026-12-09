@@ -74,6 +74,7 @@ export function createBetterNCMBridge(
     ),
     native_plugin: {
       getRegisteredAPIs: () => call("native_plugin.getRegisteredAPIs"),
+      // Replaced in the page by the native plugin shim when Wine support is on.
       call: (...args: unknown[]) => call("native_plugin.call", ...args),
     },
     test: {

@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from "electron";
 import { startBetterNCMInPage, type BetterNCMBootstrapPayload } from "@shared/betterncm-bootstrap";
 import { channel } from "./util";
 import { createBetterNCMBridge } from "./betterncm-bridge";
+import { createNativePluginLoop } from "./betterncm-native";
 if (channel === "main") {
   const call = (name: string, ...args: unknown[]) => {
     const result = ipcRenderer.sendSync("betterncm.native", name, args);
@@ -13,6 +14,7 @@ if (channel === "main") {
     ipcRenderer.invoke("betterncm.nativeAsync", "fs.readFileText", [path])
   );
   contextBridge.exposeInMainWorld("betterncm_native", bridge);
+  contextBridge.exposeInMainWorld("__betterNCMNativePlugin", createNativePluginLoop());
   window.addEventListener("unload", dispose, { once: true });
 }
 

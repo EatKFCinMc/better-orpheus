@@ -1,5 +1,5 @@
 import { execFile as execFileCb } from "node:child_process";
-import { cp } from "node:fs/promises";
+import { copyFile, cp } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { promisify } from "node:util";
 
@@ -12,6 +12,7 @@ import { flatpakArch } from "../packaging/common/arch.ts";
 import { makeInStaging } from "../packaging/common/maker.ts";
 import { runStreaming } from "../packaging/common/process.ts";
 import { baseManifest, prebuiltAppModule, writeManifest } from "../packaging/flatpak/manifest.ts";
+import { ensureFlatpakWine, wineModule } from "../packaging/flatpak/wine.ts";
 
 const execFile = promisify(execFileCb);
 
@@ -22,6 +23,12 @@ const execFile = promisify(execFileCb);
  */
 export default class MakerFlatpak extends MakerBase<MakerFlatpakOptions> {
   name = "flatpak";
+
+  constructor(config: MakerFlatpakOptions, platforms?: ForgePlatform[]) {
+    super(config, platforms);
+    // Forge tells makers apart by name (e.g. in `--targets`).
+    if (config.wine) this.name = "flatpak-wine";
+  }
   defaultPlatforms: ForgePlatform[] = ["linux"];
   requiredExternalBinaries = ["flatpak", "flatpak-builder"];
 
@@ -31,6 +38,11 @@ export default class MakerFlatpak extends MakerBase<MakerFlatpakOptions> {
 
   async make(opts: MakerOptions): Promise<string[]> {
     const { dir, makeDir, targetArch, packageJSON } = opts;
+    // The bundled Wine and native plugin host are x86-64 only.
+    if (this.config.wine && targetArch !== "x64") {
+      console.warn(`flatpak-wine: skipped for ${targetArch}, Wine is bundled for x64 only`);
+      return [];
+    }
     const projectRoot = resolve(import.meta.dirname, "..");
 
     const appIdentifier = this.config.name ?? packageJSON.name;
@@ -40,13 +52,14 @@ export default class MakerFlatpak extends MakerBase<MakerFlatpakOptions> {
     }
     const runtimeVersion = this.config.runtimeVersion ?? "26.08";
     const baseVersion = this.config.baseVersion ?? "26.08";
-    const finishArgs = this.config.finishArgs ?? [];
+    const wine = this.config.wine;
+    const finishArgs = [...(this.config.finishArgs ?? []), ...(wine?.finishArgs ?? [])];
     const metainfo = this.config.metainfo ?? "packaging/flatpak/metainfo.xml";
     // Flathub apps live on the `stable` branch (default in baseManifest too).
     const branch = "stable";
     // Forge arches (x64/arm64) differ from Flatpak's (x86_64/aarch64).
     const fpArch = flatpakArch(targetArch);
-    const outDir = resolve(makeDir, "flatpak", fpArch);
+    const outDir = resolve(makeDir, wine ? "flatpak-wine" : "flatpak", fpArch);
 
     // Do all the work in a temp staging dir; only the .flatpak is moved out.
     const build = async (staging: string) => {
@@ -85,6 +98,15 @@ export default class MakerFlatpak extends MakerBase<MakerFlatpakOptions> {
       const appBundle = `${appIdentifier}-linux-${targetArch}.tar.gz`;
       await createDirectoryTarball(payload, resolve(staging, appBundle));
 
+      // Optional Wine for Windows native plugins, unpacked into /app/wine.
+      const modules = [...(this.config.modules ?? [])];
+      if (wine) {
+        const archive = await ensureFlatpakWine(wine);
+        const name = "wine.tar.xz";
+        await copyFile(archive, resolve(staging, name));
+        modules.push(wineModule(wine, name));
+      }
+
       // 3. Prebuilt-aware manifest (shared with build-flatpak-builder.ts).
       //    No node needed in the sandbox → no SDK extension.
       const ctx = {
@@ -95,7 +117,7 @@ export default class MakerFlatpak extends MakerBase<MakerFlatpakOptions> {
         finishArgs,
         branch,
         sdkExtensions: [],
-        extraModules: this.config.modules,
+        extraModules: modules,
       };
       const manifest = baseManifest(
         ctx,
@@ -117,7 +139,8 @@ export default class MakerFlatpak extends MakerBase<MakerFlatpakOptions> {
 
       // 5. Export the repo as a single-file bundle, named per Flatpak
       //    convention: <app-id>_<branch>_<arch>.flatpak.
-      const bundle = resolve(staging, `${appId}_${branch}_${fpArch}.flatpak`);
+      const suffix = wine ? "_wine" : "";
+      const bundle = resolve(staging, `${appId}_${branch}_${fpArch}${suffix}.flatpak`);
       await runStreaming("flatpak", ["build-bundle", repo, bundle, appId, branch]);
 
       return [bundle];

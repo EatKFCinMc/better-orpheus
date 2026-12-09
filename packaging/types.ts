@@ -1,3 +1,4 @@
+import type { FlatpakWineMetadata } from "./resources/metadata.ts";
 import type { Icons } from "./common/icons.ts";
 
 /**
@@ -52,6 +53,12 @@ export interface MakerFlatpakOptions {
   finishArgs?: string[];
   /** Extra manifest modules appended before the app module. */
   modules?: unknown[];
+  /**
+   * Bundle this pinned portable Wine at `/app/wine` so Windows native plugins
+   * run inside the sandbox. The bundle is named `<app-id>_<branch>_<arch>_wine.flatpak`
+   * and built in `out/make/flatpak-wine/<arch>`.
+   */
+  wine?: FlatpakWineMetadata;
 }
 
 /**

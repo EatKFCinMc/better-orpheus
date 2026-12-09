@@ -1,0 +1,14 @@
+{
+  "name": "@open-orpheus/native-host",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Optional Wine host for Windows BetterNCM native plugins (bncm-host.exe and a fake libcef.dll)",
+  "license": "MIT",
+  "os": [
+    "linux"
+  ],
+  "scripts": {
+    "build": "node ../../scripts/build-native-host.ts",
+    "build:debug": "node ../../scripts/build-native-host.ts --debug"
+  }
+}

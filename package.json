@@ -8,6 +8,8 @@
   "private": true,
   "scripts": {
     "build:modules": "node scripts/build-modules.ts",
+    "build:betterncm": "node scripts/build-betterncm.ts",
+    "build:native-host": "node scripts/build-native-host.ts --strict",
     "start": "pnpm build:betterncm && electron-forge start",
     "package": "pnpm build:betterncm && electron-forge package",
     "make": "pnpm build:betterncm && electron-forge make",
@@ -26,8 +28,7 @@
     "format:check": "oxfmt --check",
     "test": "vitest run",
     "coverage": "vitest run --coverage",
-    "e2e": "playwright test",
-    "build:betterncm": "node scripts/build-betterncm.ts"
+    "e2e": "playwright test"
   },
   "homepage": "https://github.com/EatKFCinMc/better-orpheus",
   "repository": {
